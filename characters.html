@@ -1768,6 +1768,34 @@ function frame(now) {
     requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+// ═══════════════════════════════════════════════════
+//  MAGIC WALL BRIDGE — blob/skeleton postMessage input
+// ═══════════════════════════════════════════════════
+(function() {
+  const MW_IDS = ["mw-hand-0", "mw-hand-1"];
+  const mwTimers = {};
+
+  window.addEventListener("message", (e) => {
+    const msg = e.data;
+    if (!msg || !msg.type) return;
+
+    if (msg.type === "blob" || msg.type === "fingertip") {
+      const id = MW_IDS[msg.index || 0];
+      const px = msg.x * window.innerWidth;
+      const py = msg.y * window.innerHeight;
+
+      if (!pointers.has(id)) {
+        onPointerDown(id, px, py);
+      } else {
+        onPointerMove(id, px, py);
+      }
+
+      clearTimeout(mwTimers[id]);
+      mwTimers[id] = setTimeout(() => onPointerUp(id), 120);
+    }
+  });
+})();
 </script>
 </body>
 </html>
