@@ -1161,31 +1161,33 @@ window.addEventListener('resize', () => {
 
 requestAnimationFrame(loop);
 
+
+
 // ═══════════════════════════════════════════════════
-//  MAGIC WALL BRIDGE — blob/skeleton postMessage input
+//  MAGIC WALL BRIDGE — skeleton pointer input
+//  Receives: {type:"pointer", id, x, y}  (x/y normalized 0-1)
+//            {type:"pointer-up", id}
 // ═══════════════════════════════════════════════════
 (function() {
-  const MW_IDS = ["mw-hand-0", "mw-hand-1"];
-  const mwTimers = {};
+  // Which Map holds pointers in this game?
+  const ptrMap = typeof activePointers !== "undefined" ? activePointers : pointers;
 
   window.addEventListener("message", (e) => {
     const msg = e.data;
     if (!msg || !msg.type) return;
 
-    if (msg.type === "blob" || msg.type === "fingertip") {
-      const id = MW_IDS[msg.index || 0];
+    if (msg.type === "pointer") {
       const px = msg.x * window.innerWidth;
       const py = msg.y * window.innerHeight;
-
-      if (!activePointers.has(id)) {
-        onPointerDown(id, px, py);
+      if (!ptrMap.has(msg.id)) {
+        onPointerDown(msg.id, px, py);
       } else {
-        onPointerMove(id, px, py);
+        onPointerMove(msg.id, px, py);
       }
+    }
 
-      // auto-release after 120ms of no update
-      clearTimeout(mwTimers[id]);
-      mwTimers[id] = setTimeout(() => onPointerUp(id), 120);
+    if (msg.type === "pointer-up") {
+      if (ptrMap.has(msg.id)) onPointerUp(msg.id);
     }
   });
 })();
