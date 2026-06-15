@@ -1220,6 +1220,7 @@ function showDocks(cat){
   $('dock-games').style.display=cat==='game'?'flex':'none';
   $('dock-bluey').style.display=cat==='bluey'?'flex':'none';
   if(cat!=='world'&&cat!=='game')$('flow-opts').style.display='none';
+  const dl=$('dock-launcher');if(dl)dl.style.display=cat!=='home'?'flex':'none';
 }
 
 async function setMode(mode,cat){
@@ -1445,8 +1446,10 @@ function launchGame(url) {
   iframeEl.src = url;
   iframeWrap.style.display = 'block';
   iframeClose.style.display = 'block';
+  startGameSkeleton();
 }
 function closeGame() {
+  stopGameSkeleton();
   iframeWrap.style.display = 'none';
   iframeClose.style.display = 'none';
   iframeEl.src = '';
@@ -1526,16 +1529,7 @@ function stopGameSkeleton() {
 }
 
 // Patch launchGame / closeGame to start/stop skeleton
-const _origLaunchGame = launchGame;
-function launchGame(url) {
-  _origLaunchGame(url);
-  startGameSkeleton();
-}
-const _origCloseGame = closeGame;
-function closeGame() {
-  stopGameSkeleton();
-  _origCloseGame();
-}
+// Patch launchGame / closeGame to start/stop skeleton (inlined, no override)
 
 // ═══════════════════════════════════════════════════
 //  PEERJS HOST + REMOTE BRIDGE
@@ -1725,12 +1719,7 @@ $('qr-close').onclick = () => qrOverlay.classList.remove('show');
   $('ui').insertBefore(dock, $('ui').firstChild);
 })();
 
-// Show launcher dock as extra panel in all non-home modes
-const _origShowDocks = showDocks;
-function showDocks(cat) {
-  _origShowDocks(cat);
-  $('dock-launcher').style.display = cat !== 'home' ? 'flex' : 'none';
-}
+// dock-launcher visibility is handled inside the original showDocks below
 
 // BOOT
 renderer.setClearColor(new THREE.Color(0.02,0.02,0.03),1);
