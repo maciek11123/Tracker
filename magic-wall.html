@@ -107,27 +107,6 @@ video#cam.cam-on{opacity:1}
 .switch.on{background:rgba(0,229,255,.5)}
 .switch.on::after{left:21px}
 
-/* ───────── game iframe ───────── */
-#game-iframe-wrap{position:fixed;inset:0;z-index:5;display:none;background:#000}
-#game-iframe-wrap iframe{width:100%;height:100%;border:none}
-#game-iframe-close{position:fixed;top:max(14px,env(safe-area-inset-top,14px));left:max(14px,env(safe-area-inset-left,14px));z-index:6;padding:8px 14px;background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:8px;font-family:inherit;font-size:11px;letter-spacing:1px;cursor:pointer;display:none}
-
-/* ───────── remote panel ───────── */
-#remote-panel{position:fixed;bottom:max(12px,env(safe-area-inset-bottom,12px));right:max(14px,env(safe-area-inset-right,14px));z-index:30;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
-#remote-btn{padding:8px 14px;border-radius:8px;font-family:inherit;font-size:11px;letter-spacing:1px;text-transform:uppercase;cursor:pointer;border:1px solid rgba(0,229,255,.4);background:rgba(0,229,255,.1);color:var(--cyan);transition:all .15s}
-#remote-btn.connected{border-color:rgba(80,250,123,.5);background:rgba(80,250,123,.1);color:var(--grass)}
-#remote-status{font-size:9px;color:rgba(255,255,255,.4);letter-spacing:1px;text-align:right}
-
-/* ───────── QR overlay ───────── */
-#qr-overlay{position:fixed;inset:0;z-index:500;background:rgba(3,4,10,.92);display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:30px}
-#qr-overlay.show{display:flex}
-#qr-overlay h2{font-family:'Orbitron',sans-serif;font-size:18px;letter-spacing:3px;color:var(--cyan)}
-#qr-box{background:#fff;padding:16px;border-radius:12px}
-#qr-overlay .room-id{font-size:13px;letter-spacing:4px;color:rgba(255,255,255,.6);font-family:'JetBrains Mono',monospace}
-#qr-overlay .sub{font-size:11px;color:rgba(255,255,255,.4);text-align:center;max-width:300px;line-height:1.6}
-#qr-close{padding:10px 24px;border-radius:99px;font-family:inherit;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;border:1px solid var(--line);background:transparent;color:rgba(255,255,255,.6);transition:all .15s}
-#qr-close:hover{background:rgba(255,255,255,.08);color:#fff}
-
 /* ───────── calibration ───────── */
 #calib{position:fixed;inset:0;z-index:300;background:rgba(3,4,10,.94);display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center}
 #calib.show{display:flex}
@@ -292,24 +271,21 @@ video#cam.cam-on{opacity:1}
 <div id="hint">👋 Wave to say hi!</div>
 <div id="debug"></div>
 
-<!-- game iframe launcher -->
-<div id="game-iframe-wrap"><iframe id="game-iframe" allow="camera;microphone" sandbox="allow-scripts allow-same-origin allow-popups"></iframe></div>
-<button id="game-iframe-close">✕ Back to Wall</button>
-
-<!-- remote connect button -->
-<div id="remote-panel">
-  <div id="remote-status">Remote</div>
-  <button id="remote-btn">📡 Connect Remote</button>
+<!-- Remote connect -->
+<div id="remote-panel" style="position:fixed;bottom:max(12px,env(safe-area-inset-bottom,12px));right:max(14px,env(safe-area-inset-right,14px));z-index:30;display:flex;flex-direction:column;align-items:flex-end;gap:5px">
+  <div id="remote-status" style="font-size:9px;color:rgba(255,255,255,.35);letter-spacing:1px;text-align:right">Remote</div>
+  <button id="remote-btn" style="padding:8px 14px;border-radius:8px;font-family:inherit;font-size:11px;letter-spacing:1px;text-transform:uppercase;cursor:pointer;border:1px solid rgba(0,229,255,.4);background:rgba(0,229,255,.1);color:#00e5ff;transition:all .15s">📡 Connect Remote</button>
 </div>
 
 <!-- QR overlay -->
-<div id="qr-overlay">
-  <h2>CONNECT REMOTE</h2>
-  <div id="qr-box"></div>
-  <div class="room-id" id="qr-room-id">—</div>
-  <div class="sub">Scan with your phone or visit:<br><span style="color:var(--cyan)">Tracker/magic-wall-remote.html</span></div>
-  <button id="qr-close">Close</button>
+<div id="qr-overlay" style="position:fixed;inset:0;z-index:500;background:rgba(3,4,10,.93);display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:30px">
+  <div style="font-family:'Orbitron',sans-serif;font-size:16px;letter-spacing:3px;color:#00e5ff">CONNECT REMOTE</div>
+  <div id="qr-box" style="background:#fff;padding:14px;border-radius:10px"></div>
+  <div id="qr-room-id" style="font-size:12px;letter-spacing:4px;color:rgba(255,255,255,.5);font-family:'JetBrains Mono',monospace">—</div>
+  <div style="font-size:11px;color:rgba(255,255,255,.35);text-align:center;line-height:1.7">Scan with phone · or open:<br><span style="color:#00e5ff">maciek11123.github.io/Tracker/magic-wall-remote.html</span></div>
+  <button id="qr-close" style="padding:9px 22px;border-radius:99px;font-family:inherit;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;border:1px solid rgba(255,255,255,.15);background:transparent;color:rgba(255,255,255,.5)">Close</button>
 </div>
+
 
 <script>
 // ═══════════════════════════════════════════════════
@@ -1219,7 +1195,6 @@ function showDocks(cat){
   $('dock-games').style.display=cat==='game'?'flex':'none';
   $('dock-bluey').style.display=cat==='bluey'?'flex':'none';
   if(cat!=='world'&&cat!=='game')$('flow-opts').style.display='none';
-  const dl=$('dock-launcher');if(dl)dl.style.display=cat!=='home'?'flex':'none';
 }
 
 async function setMode(mode,cat){
@@ -1422,283 +1397,12 @@ $(`res-${currentRes}`).classList.add('active');
 applyPreviewTransform();
 
 // ═══════════════════════════════════════════════════
-//  GAME IFRAME LAUNCHER
+//  PEERJS REMOTE HOST
 // ═══════════════════════════════════════════════════
-const GAME_LIST = [
-  { id: 'blobz',         label: '🔵 Blobz',          url: 'blobz.html' },
-  { id: 'blobz3',        label: '🔵 Blobz 3',        url: 'Blobz3.html' },
-  { id: 'blobz4',        label: '🔵 Blobz 4',        url: 'Blobz4.html' },
-  { id: 'blobz5',        label: '🔵 Blobz 5',        url: 'Blobz5.html' },
-  { id: 'sea',           label: '🌊 Sea',             url: 'sea.html' },
-  { id: 'pusheen',       label: '🐱 Pusheen',         url: 'Pusheen.html' },
-  { id: 'capy',          label: '🐾 Capy',            url: 'Capy.html' },
-  { id: 'capy2',         label: '🐾 Capy 2',          url: 'Capy2.html' },
-  { id: 'squishy',       label: '🧸 Squishy',         url: 'squishy-friends.html' },
-  { id: 'squishy4',      label: '🧸 Squishy 4',       url: 'squishy-friends-4.html' },
-  { id: 'squishyOG',     label: '🧸 Squishy OG',      url: 'squishy-friends__4_.html' },
-  { id: 'characters',    label: '🎭 Characters',      url: 'characters.html' },
-  { id: 'characters2',   label: '🎭 Characters 2',    url: 'characters_nogyo.html' },
-];
-
-let activeGameUrl = null;
-const iframeWrap = $('game-iframe-wrap');
-const iframeEl   = $('game-iframe');
-const iframeClose = $('game-iframe-close');
-
-function launchGame(url) {
-  if (!url) return;
-  activeGameUrl = url;
-  iframeEl.src = url;
-  iframeWrap.style.display = 'block';
-  iframeClose.style.display = 'block';
-  startGameSkeleton();
-}
-function closeGame() {
-  stopGameSkeleton();
-  iframeWrap.style.display = 'none';
-  iframeClose.style.display = 'none';
-  iframeEl.src = '';
-  activeGameUrl = null;
-}
-iframeClose.onclick = closeGame;
-
-// postMessage to iframe
-function sendToGame(data) {
-  if (!iframeEl.contentWindow) return;
-  try { iframeEl.contentWindow.postMessage(data, '*'); } catch(e) {}
-}
-
-// ── Skeleton game loop (parallel to wall mode, always skeleton-based) ──
-// Keypoint indices in MoveNet: 9=lWrist 10=rWrist 15=lAnkle 16=rAnkle
-const GAME_KPS = [
-  { idx: 9,  id: 'lw' },  // left wrist
-  { idx: 10, id: 'rw' },  // right wrist
-  { idx: 15, id: 'la' },  // left ankle
-  { idx: 16, id: 'ra' },  // right ankle
-];
-
-let gamePoseRunning = false, gamePoseRAF = null;
-const gamePointerTimers = {};
-
-async function startGameSkeleton() {
-  if (gamePoseRunning) return;
-  gamePoseRunning = true;
-  try { await ensurePose(); } catch(e) { gamePoseRunning = false; return; }
-
-  const d = srcDims();
-
-  async function gamePoseLoop() {
-    if (!gamePoseRunning) return;
-    if (camReady && !videoElement.paused && videoElement.readyState >= 2) {
-      const frame = rotatedFrame();
-      if (frame && !poseBusy) {
-        poseBusy = true;
-        try {
-          const poses = await poseDetector.estimatePoses(frame);
-          if (activeGameUrl && poses) {
-            const dim = srcDims();
-            poses.slice(0, 6).forEach((pose, pi) => {
-              if ((pose.score || 1) < 0.15) return;
-              GAME_KPS.forEach(({ idx, id }) => {
-                const kp = pose.keypoints[idx];
-                if (!kp || kp.score < 0.2) return;
-                const x = mirrorX ? 1 - kp.x / dim.w : kp.x / dim.w;
-                const y = kp.y / dim.h;
-                const ptId = `skel-${pi}-${id}`;
-                sendToGame({ type: 'pointer', id: ptId, x, y });
-                // auto-release if this keypoint stops arriving
-                clearTimeout(gamePointerTimers[ptId]);
-                gamePointerTimers[ptId] = setTimeout(() => {
-                  sendToGame({ type: 'pointer-up', id: ptId });
-                }, 200);
-              });
-            });
-          }
-        } catch(e) {}
-        poseBusy = false;
-      }
-    }
-    gamePoseRAF = setTimeout(gamePoseLoop, 50); // ~20fps is plenty for games
-  }
-  gamePoseLoop();
-}
-
-function stopGameSkeleton() {
-  gamePoseRunning = false;
-  clearTimeout(gamePoseRAF);
-  // release all skeleton pointers
-  Object.keys(gamePointerTimers).forEach(id => {
-    clearTimeout(gamePointerTimers[id]);
-    sendToGame({ type: 'pointer-up', id });
-  });
-}
-
-// Patch launchGame / closeGame to start/stop skeleton
-// Patch launchGame / closeGame to start/stop skeleton (inlined, no override)
-
-// ═══════════════════════════════════════════════════
-//  PEERJS HOST + REMOTE BRIDGE
-// ═══════════════════════════════════════════════════
-let peer = null, remoteConn = null, roomId = null;
-let videoStream = null; // WebRTC canvas stream
-const remoteBtn = $('remote-btn');
-const remoteStatus = $('remote-status');
-const qrOverlay = $('qr-overlay');
-
-function generateRoomId() {
-  return 'mw-' + Math.random().toString(36).slice(2, 8);
-}
-
-function drawQR(text) {
-  // Simple QR via Google Charts API
-  const box = $('qr-box');
-  const img = document.createElement('img');
-  img.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(text)}`;
-  img.width = 200; img.height = 200;
-  box.innerHTML = '';
-  box.appendChild(img);
-}
-
-function initPeer() {
-  roomId = generateRoomId();
-  peer = new Peer(roomId, { debug: 0 });
-
-  peer.on('open', (id) => {
-    roomId = id;
-    remoteStatus.textContent = 'Room: ' + id;
-    const remoteUrl = `https://maciek11123.github.io/Tracker/magic-wall-remote.html#${id}`;
-    $('qr-room-id').textContent = id;
-    drawQR(remoteUrl);
-  });
-
-  peer.on('connection', (conn) => {
-    remoteConn = conn;
-    remoteBtn.textContent = '🟢 Remote Connected';
-    remoteBtn.classList.add('connected');
-    remoteStatus.textContent = 'Remote active';
-    qrOverlay.classList.remove('show');
-
-    conn.on('data', (msg) => {
-      handleRemoteCommand(msg);
-    });
-
-    conn.on('close', () => {
-      remoteConn = null;
-      remoteBtn.textContent = '📡 Connect Remote';
-      remoteBtn.classList.remove('connected');
-      remoteStatus.textContent = 'Disconnected';
-    });
-
-    // Start streaming canvas to remote via WebRTC
-    startVideoStream(conn);
-  });
-
-  peer.on('error', (e) => {
-    remoteStatus.textContent = 'Peer error';
-    console.warn('PeerJS error', e);
-  });
-}
-
-function startVideoStream(conn) {
-  // Capture the main output canvas (threeCanvas or gameCanvas or hud)
-  try {
-    // Create a composite canvas at reduced res for streaming
-    const streamCanvas = document.createElement('canvas');
-    streamCanvas.width = 640; streamCanvas.height = 360;
-    const sCtx = streamCanvas.getContext('2d');
-
-    videoStream = streamCanvas.captureStream(15); // 15fps stream
-
-    const call = peer.call(conn.peer, videoStream);
-
-    // Draw composite frame to stream canvas every ~66ms
-    setInterval(() => {
-      if (!remoteConn) return;
-      sCtx.clearRect(0, 0, 640, 360);
-      // Draw camera (for bluey mode) or black bg
-      if (currentCategory === 'bluey') {
-        const frame = rotatedFrame();
-        if (frame) {
-          sCtx.save();
-          if (mirrorX) { sCtx.translate(640, 0); sCtx.scale(-1, 1); }
-          sCtx.drawImage(frame, 0, 0, 640, 360);
-          sCtx.restore();
-        }
-      } else {
-        sCtx.fillStyle = '#050508';
-        sCtx.fillRect(0, 0, 640, 360);
-      }
-      // Overlay skeleton dots
-      if (currentCategory === 'bluey' && latestPoses.length > 0) {
-        const m = blueyMap();
-        const scaleX = 640 / W, scaleY = 360 / H;
-        sCtx.strokeStyle = '#50fa7b'; sCtx.fillStyle = '#50fa7b'; sCtx.lineWidth = 2;
-        for (const p of latestPoses) {
-          if (!p.keypoints) continue;
-          for (const [a, b] of BONES) {
-            const ka = p.keypoints[a], kb = p.keypoints[b];
-            if (ka && kb && ka.score > 0.2 && kb.score > 0.2) {
-              const ax = b2px(ka.x, ka.y, m), bx = b2px(kb.x, kb.y, m);
-              sCtx.beginPath();
-              sCtx.moveTo(ax.x * scaleX, ax.y * scaleY);
-              sCtx.lineTo(bx.x * scaleX, bx.y * scaleY);
-              sCtx.stroke();
-            }
-          }
-          for (const k of p.keypoints) {
-            if (k.score > 0.2) {
-              const px = b2px(k.x, k.y, m);
-              sCtx.beginPath();
-              sCtx.arc(px.x * scaleX, px.y * scaleY, 4, 0, 6.28);
-              sCtx.fill();
-            }
-          }
-        }
-      }
-      // Draw hand holo overlay (scale down)
-      sCtx.drawImage(hudCanvas, 0, 0, 640, 360);
-    }, 66);
-
-  } catch(e) { console.warn('Stream error', e); }
-}
-
-// Send state to remote periodically
-setInterval(() => {
-  if (!remoteConn) return;
-  try {
-    remoteConn.send({
-      type: 'state',
-      mode: currentMode,
-      category: currentCategory,
-      rotation: camRotation,
-      mirror: mirrorX,
-      quality: currentRes,
-      holo: holoEnabled,
-      games: GAME_LIST,
-      activeGame: activeGameUrl,
-      handCount: gesture.count,
-      peopleCount: people.length,
-      fps: Math.round(1000 / (performance.now() - lastFrameTime + 1)),
-    });
-  } catch(e) {}
-}, 500);
-
-function handleRemoteCommand(msg) {
-  if (!msg || !msg.type) return;
-  switch (msg.type) {
-    case 'set-rotation':   setRotation(msg.value); break;
-    case 'set-mirror':     setMirror(msg.value); break;
-    case 'set-quality':    setRes(msg.value); break;
-    case 'set-holo':       holoEnabled = msg.value; $('sw-holo').classList.toggle('on', holoEnabled); store.set('holo', holoEnabled); break;
-    case 'set-mode':       setMode(msg.mode, msg.category); break;
-    case 'go-home':        goHome(); break;
-    case 'launch-game':    launchGame(msg.url); break;
-    case 'close-game':     closeGame(); break;
-    case 'calibrate':      openCalibration(); break;
-    case 'set-skeleton':   showSkeleton = msg.value; $('btn-skel').classList.toggle('active', showSkeleton); break;
-    case 'set-autovisit':  autoVisit = msg.value; $('btn-autovisit').classList.toggle('active', autoVisit); break;
-  }
-}
+let peer = null, remoteConn = null;
+const remoteBtn = document.getElementById('remote-btn');
+const remoteStatus = document.getElementById('remote-status');
+const qrOverlay = document.getElementById('qr-overlay');
 
 function loadPeerJS() {
   return new Promise((res, rej) => {
@@ -1710,33 +1414,118 @@ function loadPeerJS() {
   });
 }
 
+function initPeer() {
+  const roomId = 'mw-' + Math.random().toString(36).slice(2, 8);
+  peer = new Peer(roomId);
+  peer.on('open', id => {
+    remoteStatus.textContent = id;
+    document.getElementById('qr-room-id').textContent = id;
+    const url = `https://maciek11123.github.io/Tracker/magic-wall-remote.html#${id}`;
+    const img = document.createElement('img');
+    img.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}`;
+    img.width = img.height = 200;
+    document.getElementById('qr-box').innerHTML = '';
+    document.getElementById('qr-box').appendChild(img);
+  });
+  peer.on('connection', conn => {
+    remoteConn = conn;
+    remoteBtn.textContent = '🟢 Remote Live';
+    remoteBtn.style.borderColor = 'rgba(80,250,123,.5)';
+    remoteBtn.style.color = '#50fa7b';
+    qrOverlay.style.display = 'none';
+    conn.on('data', handleRemoteCommand);
+    conn.on('close', () => {
+      remoteConn = null;
+      remoteBtn.textContent = '📡 Connect Remote';
+      remoteBtn.style.borderColor = 'rgba(0,229,255,.4)';
+      remoteBtn.style.color = '#00e5ff';
+      remoteStatus.textContent = 'Disconnected';
+    });
+    startRemoteStream(conn);
+  });
+  peer.on('error', () => { remoteStatus.textContent = 'Peer error'; });
+}
+
+// Canvas stream to remote
+let streamCanvas = null, streamInterval = null;
+function startRemoteStream(conn) {
+  streamCanvas = document.createElement('canvas');
+  streamCanvas.width = 640; streamCanvas.height = 360;
+  const sCtx = streamCanvas.getContext('2d');
+  const stream = streamCanvas.captureStream(15);
+  try { peer.call(conn.peer, stream); } catch(e) {}
+  streamInterval = setInterval(() => {
+    if (!remoteConn) return;
+    sCtx.fillStyle = '#050508';
+    sCtx.fillRect(0, 0, 640, 360);
+    if (currentCategory === 'bluey') {
+      const frame = rotatedFrame();
+      if (frame) {
+        sCtx.save();
+        if (mirrorX) { sCtx.translate(640, 0); sCtx.scale(-1, 1); }
+        sCtx.drawImage(frame, 0, 0, 640, 360);
+        sCtx.restore();
+        // Draw skeleton overlay
+        if (latestPoses.length > 0) {
+          const m = blueyMap(), sx = 640/W, sy = 360/H;
+          sCtx.strokeStyle = '#50fa7b'; sCtx.fillStyle = '#50fa7b'; sCtx.lineWidth = 2;
+          for (const p of latestPoses) {
+            for (const [a, b] of BONES) {
+              const ka = p.keypoints[a], kb = p.keypoints[b];
+              if (ka && kb && ka.score > 0.2 && kb.score > 0.2) {
+                const A = b2px(ka.x, ka.y, m), B = b2px(kb.x, kb.y, m);
+                sCtx.beginPath(); sCtx.moveTo(A.x*sx, A.y*sy); sCtx.lineTo(B.x*sx, B.y*sy); sCtx.stroke();
+              }
+            }
+            for (const k of p.keypoints) {
+              if (k.score > 0.2) { const P = b2px(k.x, k.y, m); sCtx.beginPath(); sCtx.arc(P.x*sx, P.y*sy, 4, 0, 6.28); sCtx.fill(); }
+            }
+          }
+        }
+      }
+    }
+    sCtx.drawImage(hudCanvas, 0, 0, 640, 360);
+  }, 66);
+}
+
+// Send state to remote every 500ms
+setInterval(() => {
+  if (!remoteConn) return;
+  try {
+    remoteConn.send({
+      type: 'state',
+      mode: currentMode, category: currentCategory,
+      rotation: camRotation, mirror: mirrorX,
+      quality: currentRes, holo: holoEnabled,
+      handCount: gesture.count, peopleCount: people.length,
+      fps: Math.round(frameCount > 0 ? trackFps || 0 : 0),
+    });
+  } catch(e) {}
+}, 500);
+
+function handleRemoteCommand(msg) {
+  if (!msg || !msg.type) return;
+  switch (msg.type) {
+    case 'set-rotation':  setRotation(msg.value); break;
+    case 'set-mirror':    setMirror(msg.value); break;
+    case 'set-quality':   setRes(msg.value); break;
+    case 'set-holo':      holoEnabled = msg.value; $('sw-holo').classList.toggle('on', holoEnabled); store.set('holo', holoEnabled); break;
+    case 'set-skeleton':  showSkeleton = msg.value; $('btn-skel').classList.toggle('active', showSkeleton); break;
+    case 'set-autovisit': autoVisit = msg.value; $('btn-autovisit').classList.toggle('active', autoVisit); break;
+    case 'set-mode':      setMode(msg.mode, msg.category); break;
+    case 'go-home':       goHome(); break;
+    case 'calibrate':     openCalibration(); break;
+  }
+}
+
 remoteBtn.onclick = async () => {
   remoteBtn.textContent = '⏳ Loading…';
-  try { await loadPeerJS(); } catch(e) { remoteStatus.textContent = 'PeerJS failed'; remoteBtn.textContent = '📡 Connect Remote'; return; }
+  try { await loadPeerJS(); } catch(e) { remoteStatus.textContent = 'Failed'; remoteBtn.textContent = '📡 Connect Remote'; return; }
   if (!peer) initPeer();
-  qrOverlay.classList.add('show');
+  qrOverlay.style.display = 'flex';
+  remoteBtn.textContent = '📡 Connect Remote';
 };
-$('qr-close').onclick = () => qrOverlay.classList.remove('show');
-
-// ═══════════════════════════════════════════════════
-//  ADD GAME LAUNCHER TO BOTTOM DOCK
-// ═══════════════════════════════════════════════════
-(function buildLauncherDock() {
-  const dock = document.createElement('div');
-  dock.className = 'panel';
-  dock.id = 'dock-launcher';
-  dock.style.display = 'none';
-  GAME_LIST.filter(g => g.url).forEach(g => {
-    const btn = document.createElement('button');
-    btn.className = 'btn btn-game';
-    btn.textContent = g.label;
-    btn.onclick = () => launchGame(g.url);
-    dock.appendChild(btn);
-  });
-  $('ui').insertBefore(dock, $('ui').firstChild);
-})();
-
-// dock-launcher visibility is handled inside the original showDocks below
+document.getElementById('qr-close').onclick = () => qrOverlay.style.display = 'none';
 
 // BOOT
 renderer.setClearColor(new THREE.Color(0.02,0.02,0.03),1);
