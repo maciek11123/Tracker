@@ -1460,37 +1460,81 @@ function sendToGame(data) {
   try { iframeEl.contentWindow.postMessage(data, '*'); } catch(e) {}
 }
 
-// Broadcast blob events to iframe — hook into hand results
-const _origOnHandsResults = onHandsResults;
-function onHandsResults(results) {
-  _origOnHandsResults(results);
-  if (!activeGameUrl) return;
-  const hc = results.multiHandLandmarks ? results.multiHandLandmarks.length : 0;
-  for (let i = 0; i < hc; i++) {
-    const lm = results.multiHandLandmarks[i];
-    const palm = lm[9];
-    const tip = lm[8];
-    const x = mirrorX ? 1 - palm.x : palm.x;
-    const y = palm.y;
-    const size = Math.hypot((lm[4].x - lm[20].x) * W, (lm[4].y - lm[20].y) * H);
-    sendToGame({ type: 'blob', x, y, size: Math.max(40, size), index: i });
-    sendToGame({ type: 'fingertip', x: mirrorX ? 1 - tip.x : tip.x, y: tip.y, index: i });
+// ── Skeleton game loop (parallel to wall mode, always skeleton-based) ──
+// Keypoint indices in MoveNet: 9=lWrist 10=rWrist 15=lAnkle 16=rAnkle
+const GAME_KPS = [
+  { idx: 9,  id: 'lw' },  // left wrist
+  { idx: 10, id: 'rw' },  // right wrist
+  { idx: 15, id: 'la' },  // left ankle
+  { idx: 16, id: 'ra' },  // right ankle
+];
+
+let gamePoseRunning = false, gamePoseRAF = null;
+const gamePointerTimers = {};
+
+async function startGameSkeleton() {
+  if (gamePoseRunning) return;
+  gamePoseRunning = true;
+  try { await ensurePose(); } catch(e) { gamePoseRunning = false; return; }
+
+  const d = srcDims();
+
+  async function gamePoseLoop() {
+    if (!gamePoseRunning) return;
+    if (camReady && !videoElement.paused && videoElement.readyState >= 2) {
+      const frame = rotatedFrame();
+      if (frame && !poseBusy) {
+        poseBusy = true;
+        try {
+          const poses = await poseDetector.estimatePoses(frame);
+          if (activeGameUrl && poses) {
+            const dim = srcDims();
+            poses.slice(0, 6).forEach((pose, pi) => {
+              if ((pose.score || 1) < 0.15) return;
+              GAME_KPS.forEach(({ idx, id }) => {
+                const kp = pose.keypoints[idx];
+                if (!kp || kp.score < 0.2) return;
+                const x = mirrorX ? 1 - kp.x / dim.w : kp.x / dim.w;
+                const y = kp.y / dim.h;
+                const ptId = `skel-${pi}-${id}`;
+                sendToGame({ type: 'pointer', id: ptId, x, y });
+                // auto-release if this keypoint stops arriving
+                clearTimeout(gamePointerTimers[ptId]);
+                gamePointerTimers[ptId] = setTimeout(() => {
+                  sendToGame({ type: 'pointer-up', id: ptId });
+                }, 200);
+              });
+            });
+          }
+        } catch(e) {}
+        poseBusy = false;
+      }
+    }
+    gamePoseRAF = setTimeout(gamePoseLoop, 50); // ~20fps is plenty for games
   }
+  gamePoseLoop();
 }
 
-// Broadcast skeleton to iframe
-const _origOnPoses = onPoses;
-function onPoses(poses) {
-  _origOnPoses(poses);
-  if (!activeGameUrl || !poses) return;
-  sendToGame({ type: 'skeleton', poses: poses.map(p => ({
-    score: p.score,
-    keypoints: p.keypoints.map(k => ({
-      name: k.name, score: k.score,
-      x: mirrorX ? 1 - k.x / (srcDims().w) * (srcDims().w / srcDims().w) : k.x / srcDims().w,
-      y: k.y / srcDims().h
-    }))
-  }))});
+function stopGameSkeleton() {
+  gamePoseRunning = false;
+  clearTimeout(gamePoseRAF);
+  // release all skeleton pointers
+  Object.keys(gamePointerTimers).forEach(id => {
+    clearTimeout(gamePointerTimers[id]);
+    sendToGame({ type: 'pointer-up', id });
+  });
+}
+
+// Patch launchGame / closeGame to start/stop skeleton
+const _origLaunchGame = launchGame;
+function launchGame(url) {
+  _origLaunchGame(url);
+  startGameSkeleton();
+}
+const _origCloseGame = closeGame;
+function closeGame() {
+  stopGameSkeleton();
+  _origCloseGame();
 }
 
 // ═══════════════════════════════════════════════════
