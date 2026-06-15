@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Magic Wall Remote</title>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;700&family=Orbitron:wght@500;700;900&family=Baloo+2:wght@600;800&display=swap');
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -282,8 +281,22 @@ function connect(roomId) {
   });
 }
 
-$('connect-btn').onclick = () => connect($('room-input').value);
-$('room-input').onkeydown = e => { if (e.key === 'Enter') connect($('room-input').value); };
+function loadPeerJS() {
+  return new Promise((res, rej) => {
+    if (window.Peer) return res();
+    const s = document.createElement('script');
+    s.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+    s.onload = res; s.onerror = rej;
+    document.head.appendChild(s);
+  });
+}
+
+$('connect-btn').onclick = async () => {
+  $('connect-btn').textContent = 'Loading…';
+  try { await loadPeerJS(); } catch(e) { $('connect-error').textContent = 'Failed to load PeerJS'; $('connect-btn').textContent = 'Connect'; return; }
+  connect($('room-input').value);
+};
+$('room-input').onkeydown = async e => { if (e.key === 'Enter') { await loadPeerJS().catch(()=>{}); connect($('room-input').value); } };
 
 $('disc-btn').onclick = () => {
   if (conn) conn.close();
