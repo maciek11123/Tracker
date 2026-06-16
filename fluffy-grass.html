@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fluffy Grass</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #eeeeee; font-family: Helvetica, sans-serif; }
+    canvas { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; }
+    nav {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      display: flex;
+      gap: 10px;
+      z-index: 10;
+    }
+    nav a {
+      color: white;
+      text-decoration: none;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+    }
+    nav a:hover { opacity: 0.7; transform: scale(1.2); }
+  </style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<nav>
+  <a href="https://github.com/thebenezer/FluffyGrass" target="_blank">
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="white">
+      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57
+        0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695
+        -.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99
+        .105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225
+        -.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405
+        c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225
+        0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3
+        0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+    </svg>
+  </a>
+</nav>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { MeshSurfaceSampler } from 'three/addons/math/MeshSurfaceSampler.js';
+
+const canvas = document.querySelector('#canvas');
+const scene = new THREE.Scene();
+const fogColor = '#eeeeee';
+scene.background = new THREE.Color(fogColor);
+scene.fog = new THREE.FogExp2(fogColor, 0.02);
+
+const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 1000);
+camera.position.set(-17, 12, -10);
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, precision: 'highp' });
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+
+const controls = new OrbitControls(camera, canvas);
+controls.autoRotate = true;
+controls.autoRotateSpeed = -0.5;
+controls.enableDamping = true;
+
+// Lights
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+scene.add(ambientLight);
+
+const dirLight = new THREE.DirectionalLight(0xffffff, 2);
+dirLight.castShadow = true;
+dirLight.position.set(100, 100, 100);
+dirLight.shadow.camera.far = 200;
+dirLight.shadow.camera.left = -50;
+dirLight.shadow.camera.right = 50;
+dirLight.shadow.camera.top = 50;
+dirLight.shadow.camera.bottom = -50;
+dirLight.shadow.mapSize.set(2048, 2048);
+scene.add(dirLight);
+
+// Procedural terrain (island-like mound)
+const terrainGeo = new THREE.PlaneGeometry(30, 30, 60, 60);
+terrainGeo.rotateX(-Math.PI / 2);
+const pos = terrainGeo.attributes.position;
+for (let i = 0; i < pos.count; i++) {
+  const x = pos.getX(i);
+  const z = pos.getZ(i);
+  const d = Math.sqrt(x * x + z * z) / 15;
+  const h = Math.max(0, (1 - d * d * 1.2)) * 3 + Math.random() * 0.25;
+  pos.setY(i, h);
+}
+terrainGeo.computeVertexNormals();
+
+// Vertex colors for MeshSurfaceSampler weighting (all white = uniform distribution)
+const colArr = new Float32Array(pos.count * 3).fill(1);
+terrainGeo.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
+
+const terrainMat = new THREE.MeshPhongMaterial({ color: '#5e875e' });
+const terrain = new THREE.Mesh(terrainGeo, terrainMat);
+terrain.receiveShadow = true;
+scene.add(terrain);
+
+// Grass blade geometry — tapered quad segments
+function createBlade() {
+  const w = 0.06, h = 0.45;
+  const verts = new Float32Array([
+    -w,     0,    0,   w,     0,    0,
+    -w*0.7, h/3,  0,   w*0.7, h/3,  0,
+    -w*0.35,h*2/3,0,   w*0.35,h*2/3,0,
+     0,     h,    0,
+  ]);
+  const uvs = new Float32Array([
+    0, 0,    1, 0,
+    0, 0.33, 1, 0.33,
+    0, 0.66, 1, 0.66,
+    0.5, 1,
+  ]);
+  const idx = [0,1,2, 1,3,2, 2,3,4, 3,5,4, 4,5,6];
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// Procedural noise texture
+function makeNoiseTexture(size = 256) {
+  const data = new Uint8Array(size * size * 4);
+  // Simple smooth noise via averaging random values
+  const raw = new Float32Array(size * size).map(() => Math.random());
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      let sum = 0, count = 0;
+      for (let dy = -2; dy <= 2; dy++) {
+        for (let dx = -2; dx <= 2; dx++) {
+          const nx = (x + dx + size) % size;
+          const ny = (y + dy + size) % size;
+          sum += raw[ny * size + nx];
+          count++;
+        }
+      }
+      const v = Math.floor((sum / count) * 255);
+      const i = (y * size + x) * 4;
+      data[i] = data[i+1] = data[i+2] = v;
+      data[i+3] = 255;
+    }
+  }
+  const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// Grass alpha texture — blade silhouette
+function makeGrassAlpha(w = 64, h = 128) {
+  const data = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const nx = x / w;  // 0..1
+      const ny = y / h;  // 0..1 (bottom to top after flip in shader)
+      const edge = Math.abs(nx - 0.5) * 2; // 0 center, 1 edge
+      const taper = 1 - ny;                // blade gets narrower at top
+      const inside = edge < taper ? 255 : 0;
+      const i = (y * w + x) * 4;
+      data[i] = data[i+1] = data[i+2] = inside;
+      data[i+3] = 255;
+    }
+  }
+  const tex = new THREE.DataTexture(data, w, h, THREE.RGBAFormat);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+const noiseTexture = makeNoiseTexture(256);
+const grassAlphaTexture = makeGrassAlpha(64, 128);
+
+const grassUniforms = {
+  uTime:              { value: 0 },
+  uEnableShadows:     { value: 1 },
+  uShadowDarkness:    { value: 0.5 },
+  uGrassLightIntensity: { value: 1.0 },
+  uNoiseScale:        { value: 1.5 },
+  uBaseColor:         { value: new THREE.Color('#313f1b') },
+  uTipColor1:         { value: new THREE.Color('#9bd38d') },
+  uTipColor2:         { value: new THREE.Color('#1f352a') },
+  uNoiseTexture:      { value: noiseTexture },
+  uGrassAlphaTexture: { value: grassAlphaTexture },
+};
+
+const grassMat = new THREE.MeshLambertMaterial({
+  side: THREE.DoubleSide,
+  color: 0x229944,
+  transparent: true,
+  alphaTest: 0.1,
+  shadowSide: THREE.FrontSide,
+});
+
+grassMat.onBeforeCompile = (shader) => {
+  Object.assign(shader.uniforms, grassUniforms);
+
+  shader.vertexShader = /* glsl */`
+    #include <common>
+    #include <fog_pars_vertex>
+    #include <shadowmap_pars_vertex>
+
+    uniform sampler2D uNoiseTexture;
+    uniform float uNoiseScale;
+    uniform float uTime;
+
+    varying vec2 vGlobalUV;
+    varying vec2 vUv;
+    varying vec3 vNormal;
+    varying vec3 vViewPosition;
+
+    void main() {
+      #include <color_vertex>
+      #include <begin_vertex>
+      #include <project_vertex>
+      #include <fog_vertex>
+      #include <beginnormal_vertex>
+      #include <defaultnormal_vertex>
+      #include <worldpos_vertex>
+      #include <shadowmap_vertex>
+
+      vec2 windDir = normalize(vec2(1.0, 1.0));
+      float windAmp   = 0.1;
+      float windFreq  = 50.0;
+      float speed     = 1.0;
+      float noiseFact = 5.5;
+      float noiseSpd  = 0.001;
+
+      vec4 modelPos = modelMatrix * instanceMatrix * vec4(position, 1.0);
+      float terrainSize = 100.0;
+      vGlobalUV = (terrainSize - vec2(modelPos.xz)) / terrainSize;
+
+      vec4 noise = texture2D(uNoiseTexture, vGlobalUV + uTime * noiseSpd);
+      float wave = sin(windFreq * dot(windDir, vGlobalUV) + noise.g * noiseFact + uTime * speed)
+                   * windAmp * (1.0 - uv.y);
+
+      modelPos.x += wave;
+      modelPos.z += wave;
+      modelPos.y += exp(texture2D(uNoiseTexture, vGlobalUV * uNoiseScale).r) * 0.5 * (1.0 - uv.y);
+
+      gl_Position = projectionMatrix * viewMatrix * modelPos;
+
+      vUv = vec2(uv.x, 1.0 - uv.y);
+      vNormal = normalize(normalMatrix * normal);
+      vViewPosition = mvPosition.xyz;
+    }
+  `;
+
+  shader.fragmentShader = /* glsl */`
+    #include <alphatest_pars_fragment>
+    #include <fog_pars_fragment>
+    #include <common>
+    #include <packing>
+    #include <lights_pars_begin>
+    #include <shadowmap_pars_fragment>
+    #include <shadowmask_pars_fragment>
+
+    uniform float uTime;
+    uniform vec3  uBaseColor;
+    uniform vec3  uTipColor1;
+    uniform vec3  uTipColor2;
+    uniform sampler2D uGrassAlphaTexture;
+    uniform sampler2D uNoiseTexture;
+    uniform float uNoiseScale;
+    uniform int   uEnableShadows;
+    uniform float uGrassLightIntensity;
+    uniform float uShadowDarkness;
+
+    varying vec2 vUv;
+    varying vec2 vGlobalUV;
+    varying vec3 vNormal;
+    varying vec3 vViewPosition;
+
+    void main() {
+      vec4 grassAlpha = texture2D(uGrassAlphaTexture, vUv);
+      if (grassAlpha.r < 0.1) discard;
+
+      vec4 variation  = texture2D(uNoiseTexture, vGlobalUV * uNoiseScale);
+      vec3 tipColor   = mix(uTipColor1, uTipColor2, variation.r);
+      vec3 color      = mix(uBaseColor, tipColor, vUv.y);
+      vec3 finalColor = color * uGrassLightIntensity;
+
+      if (uEnableShadows == 1) {
+        float shadow = 0.0;
+        float currentShadow = 0.0;
+        #if ( NUM_DIR_LIGHTS > 0 )
+          DirectionalLight directionalLight;
+          IncidentLight directLight;
+          #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+            DirectionalLightShadow directionalLightShadow;
+          #endif
+          #pragma unroll_loop_start
+          for ( int i = 0; i < NUM_DIR_LIGHTS; i++ ) {
+            directionalLight = directionalLights[ i ];
+            getDirectionalLightInfo( directionalLight, directLight );
+            #if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS )
+              directionalLightShadow = directionalLightShadows[ i ];
+              currentShadow = getShadow(
+                directionalShadowMap[ i ],
+                directionalLightShadow.shadowMapSize,
+                directionalLightShadow.shadowBias,
+                directionalLightShadow.shadowRadius,
+                vDirectionalShadowCoord[ i ]
+              );
+              float weight = clamp(pow(length(vDirectionalShadowCoord[i].xy * 2.0 - 1.0), 4.0), 0.0, 1.0);
+              shadow += mix(currentShadow, 1.0, weight);
+            #endif
+          }
+          #pragma unroll_loop_end
+        #endif
+        finalColor = mix(finalColor * uShadowDarkness, finalColor, shadow);
+      }
+
+      gl_FragColor = vec4(finalColor, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      #include <fog_fragment>
+    }
+  `;
+};
+
+// Place grass instances on terrain surface
+const bladeGeo = createBlade();
+const grassCount = 8000;
+const grassMesh = new THREE.InstancedMesh(bladeGeo, grassMat, grassCount);
+grassMesh.receiveShadow = true;
+
+const sampler = new MeshSurfaceSampler(terrain).setWeightAttribute('color').build();
+const sPos = new THREE.Vector3();
+const sNorm = new THREE.Vector3();
+const yAxis = new THREE.Vector3(0, 1, 0);
+const quat = new THREE.Quaternion();
+const sc = new THREE.Vector3(1, 1, 1);
+const mat4 = new THREE.Matrix4();
+
+for (let i = 0; i < grassCount; i++) {
+  sampler.sample(sPos, sNorm);
+  quat.setFromUnitVectors(yAxis, sNorm);
+  quat.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.random() * Math.PI * 2, 0)));
+  mat4.compose(sPos, quat, sc);
+  grassMesh.setMatrixAt(i, mat4);
+}
+scene.add(grassMesh);
+
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+const clock = new THREE.Clock();
+function animate() {
+  grassUniforms.uTime.value = clock.getElapsedTime();
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+}
+animate();
+</script>
+</body>
+</html>
